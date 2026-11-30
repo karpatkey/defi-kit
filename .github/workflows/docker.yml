@@ -55,6 +55,8 @@ jobs:
       contents: read
     environment:
       name: production                           # <-- triggers Required reviewers approval
+    env:
+      KPK_DEVOPS_PAT: ${{ secrets.KPK_DEVOPS_PAT }}
     steps:
       - uses: actions/checkout@v4
       - name: deploy prod release
