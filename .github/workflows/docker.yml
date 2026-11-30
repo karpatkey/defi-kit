@@ -1,44 +1,52 @@
-name: Docker Build push
+name: Build
 
-on: 
+on:
   push:
     branches:
       - main
+    # release-please (release.yml) pushes `vX.Y.Z` tags from `RELEASE_PLEASE_TOKEN`,
+    # a PAT, so the push event fires and the tag build runs.
     tags:
-      - '**' # Trigger on tag
+      - "v*"
   release:
     types: [published]
-
+  pull_request:
+    branches:
+      - main
+    # NO `closed`. On a merged PR's `closed` event `github.ref` is the BASE branch, so that run
+    # lands in the same concurrency group as the merge's own `push` run (`Build-refs/heads/main`)
+    # and, with `cancel-in-progress: true`, could cancel the push run — leaving the merge commit's
+    # `main` image unbuilt. Nothing consumes a build on close: build.yml's build job is gated to
+    # `github.event_name != 'release'` and runs the head check itself.
+    types:
+      - opened
+      - synchronize
+      - reopened
   workflow_dispatch:
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.head_ref || github.run_id }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.ref }}
+  # Only PR builds cancel. Branch builds queue: a running head build is never killed by the next
+  # merge, and a queued stale run is turned away by build.yml's gate instead of tagging anything.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
-
-env:
-  GIT_REF: ${{ github.head_ref || github.ref_name }}
-  DOCKER_REGISTRY: ${{ secrets.GCP_REG_URL }}
-  DOCKER_USERNAME: ${{ secrets.GCP_REG_USERNAME }}
-  DOCKER_PASSWORD: ${{ secrets.GCP_REG_PASSWORD }}
-  DOCKER_IMAGE_NAME: ${{ secrets.GCP_REG_URL }}/${{ github.event.repository.name }}
-  GITHUB_PAT: ${{ secrets.GIT_PAT }}
-  KPK_DEVOPS_PAT: ${{ secrets.KPK_DEVOPS_PAT }}
-  DOCKERFILE: './Dockerfile'
-
+permissions:
+  contents: read
 
 jobs:
   docker:
-    runs-on: ubuntu-latest
-    env:
-      DOCKER_BUILDKIT: 1
-    steps:
-      - uses: actions/checkout@v4
-      
-      - name: Build Docker image using composite action
-        if: github.event_name != 'release' || github.event.action != 'published'
-        uses: karpatkey/build-actions/build-docker-image@main
-      
+    # The shared build.yml pushes both the default Artifact Registry and
+    # ghcr.io/karpatkey/defi-kit (input `ghcr` defaults to true); the Argo CD
+    # Image Updater tracks the GHCR `:release` tag, so GHCR is prod's source of
+    # truth. A reusable workflow gets only the token permissions its caller
+    # grants, so `contents: write` (release notes) and `packages: write`
+    # (GHCR push and prune) must be granted here.
+    permissions:
+      contents: write
+      packages: write
+    uses: karpatkey/gh-actions/.github/workflows/build.yml@main
+    secrets: inherit
+
   deploy_prod:                                   # <-- new job just for release deploy
     if: github.event_name == 'release' && github.event.action == 'published'
     runs-on: blacksmith-2vcpu-ubuntu-2404
@@ -47,6 +55,8 @@ jobs:
       contents: read
     environment:
       name: production                           # <-- triggers Required reviewers approval
+    env:
+      KPK_DEVOPS_PAT: ${{ secrets.KPK_DEVOPS_PAT }}
     steps:
       - uses: actions/checkout@v4
       - name: deploy prod release
