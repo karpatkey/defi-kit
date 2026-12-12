@@ -2,6 +2,12 @@
   "name": "defi-kit",
   "version": "2.27.4",
   "description": "Permissions for Zodiac Roles covering interactions with DeFi protocols",
+  "homepage": "https://kit.kpk.io",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/karpatkey/defi-kit.git",
+    "directory": "sdk"
+  },
   "main": "dist/index.js",
   "module": "dist/index.mjs",
   "types": "dist/index.d.ts",
