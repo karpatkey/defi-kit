@@ -1,9 +1,9 @@
-FROM node:20.2-alpine as base
+FROM node:22.24.0-alpine3.25@sha256:2dcba0c1231f6aeb65339ab6c76a46f4c1e5f697de5a48243abdcbf50edbc498 AS base
 
 # Install dependencies only when needed
 FROM base AS deps
 # Check https://github.com/nodejs/docker-node/tree/b4117f9333da4138b03a546ec926ef50a31506c3#nodealpine to understand why libc6-compat might be needed.
-RUN apk add --no-cache libc6-compat
+RUN apk add --no-cache libc6-compat python3 make g++
 WORKDIR /app
 
 COPY . .
@@ -41,8 +41,13 @@ RUN chown nextjs:nodejs .next
 
 # Automatically leverage output traces to reduce image size
 # https://nextjs.org/docs/advanced-features/output-file-tracing
+# Next 15 emits the standalone output rooted at the monorepo root: server.js
+# inside app/, with hoisted node_modules plus the traced sdk/ workspace and
+# root package.json alongside it.
 COPY --from=builder --chown=nextjs:nodejs /app/app/.next/standalone/app ./
 COPY --from=builder --chown=nextjs:nodejs /app/app/.next/standalone/node_modules ./node_modules
+COPY --from=builder --chown=nextjs:nodejs /app/app/.next/standalone/package.json ./package.json
+COPY --from=builder --chown=nextjs:nodejs /app/app/.next/standalone/sdk ./sdk
 COPY --from=builder --chown=nextjs:nodejs /app/app/.next/static ./.next/static
 
 USER nextjs

@@ -9,24 +9,20 @@ const config: DocsThemeConfig = {
   },
   docsRepositoryBase: "https://github.com/karpatkey/defi-kit/tree/main/app",
   logo: <span className="text-mono">DeFi Kit</span>,
-  useNextSeoProps() {
-    const { asPath } = useRouter()
-    if (asPath !== "/") {
-      return {
-        titleTemplate: "%s – DeFi Kit",
-      }
-    }
+  color: {
+    hue: 32,
   },
-  primaryHue: 32,
   darkMode: false,
   nextThemes: {
     defaultTheme: "light",
   },
   head: function useHead() {
+    const { asPath } = useRouter()
     const { title } = useConfig()
 
     return (
       <>
+        <title>{asPath === "/" ? title : `${title} – DeFi Kit`}</title>
         <meta name="msapplication-TileColor" content="#eeeded" />
         <meta name="theme-color" content="#eeeded" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -50,24 +46,18 @@ const config: DocsThemeConfig = {
     )
   },
   editLink: {
-    text: "Edit this page on GitHub →",
+    content: "Edit this page on GitHub →",
   },
   feedback: {
     content: "Question? Give us feedback →",
     labels: "feedback",
   },
   sidebar: {
-    titleComponent({ title, type }) {
-      if (type === "separator") {
-        return <span className="cursor-default">{title}</span>
-      }
-      return <>{title}</>
-    },
     defaultMenuCollapseLevel: 1,
     toggleButton: true,
   },
   footer: {
-    text: (
+    content: (
       <div className="flex w-full flex-col items-center sm:items-start">
         <div>
           <a
