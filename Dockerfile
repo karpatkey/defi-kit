@@ -32,6 +32,9 @@ ENV NEXT_TELEMETRY_DISABLED 1
 
 RUN addgroup --system --gid 1001 nodejs
 RUN adduser --system --uid 1001 nextjs
+# The server runs with plain `node`; npm's bundled dependencies only add
+# scanner findings (tar, cross-spawn, ...) and attack surface at runtime.
+RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
 
 COPY --from=builder /app/app/public ./public
 
