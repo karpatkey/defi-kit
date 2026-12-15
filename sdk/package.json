@@ -66,7 +66,7 @@
     "setup": "eth-sdk",
     "build": "rimraf dist && tsup --format esm,cjs",
     "dev": "tsup --format esm --watch",
-    "anvil:eth": "anvil --silent --fork-url ${ETH_FORK_RPC:-https://ethereum-rpc.publicnode.com} -p 8545",
+    "anvil:eth": "anvil --silent --fork-url ${ETH_FORK_RPC:-https://ethereum-rpc.publicnode.com} ${ETH_FORK_BLOCK:+--fork-block-number $ETH_FORK_BLOCK} -p 8545",
     "anvil:arb1": "anvil --silent --fork-url ${ARB1_FORK_RPC:-https://arb1.arbitrum.io/rpc} -p 8546",
     "anvil:gno": "anvil --silent --fork-url ${GNO_FORK_RPC:-https://rpc.gnosischain.com/} -p 8547",
     "anvil:oeth": "anvil --silent --fork-url ${OETH_FORK_RPC:-https://optimism-rpc.publicnode.com} -p 8548",
