@@ -93,6 +93,11 @@ jobs:
           version: v1.8.6
 
       - name: Run tests
+        env:
+          # CCTP V1 TokenMinter set USDC's burnLimitsPerMessage to 0 at block
+          # 26537638 (2026-12-01), so circleV1 bridge reverts on live state.
+          # Pin only the circle job's eth fork to a block before that change.
+          ETH_FORK_BLOCK: ${{ matrix.label == 'circle' && '26530000' || '' }}
         run: |
           cd sdk
           yarn test ${{ matrix.label }}
