@@ -67,8 +67,12 @@ describe.skip("aaveV3", () => {
         await kit.asAvatar.aaveV3.protocolDataProviderV3.getReserveConfigurationData(
           contracts.gnosis.wxdai
         )
-      const collateralizable: boolean = reserveConfig[5]
-      console.log("is collateralizable: ", collateralizable)
+      // usageAsCollateralEnabled is not sufficient: Aave zeroed the base LTV
+      // of every major stablecoin, and setUserUseReserveAsCollateral reverts
+      // UserHasAssetWithZeroLtv for a reserve whose LTV is 0 even while the
+      // flag stays true.
+      const ltv: bigint = BigInt(reserveConfig[1])
+      const collateralizable: boolean = reserveConfig[5] && ltv > 0n
       if (collateralizable) {
         await expect(
           kit.asMember.aaveV3.poolV3.setUserUseReserveAsCollateral(
@@ -143,8 +147,12 @@ describe.skip("aaveV3", () => {
         await kit.asAvatar.aaveV3.protocolDataProviderV3.getReserveConfigurationData(
           contracts.gnosis.usdc
         )
-      const collateralizable: boolean = reserveConfig[5]
-      console.log("is collateralizable: ", collateralizable)
+      // usageAsCollateralEnabled is not sufficient: Aave zeroed the base LTV
+      // of every major stablecoin, and setUserUseReserveAsCollateral reverts
+      // UserHasAssetWithZeroLtv for a reserve whose LTV is 0 even while the
+      // flag stays true.
+      const ltv: bigint = BigInt(reserveConfig[1])
+      const collateralizable: boolean = reserveConfig[5] && ltv > 0n
       if (collateralizable) {
         await expect(
           kit.asMember.aaveV3.poolV3.setUserUseReserveAsCollateral(
