@@ -41,14 +41,17 @@ describe("aaveV3", () => {
       await expect(
         kit.asMember.aaveV3.aArbWeth.approve(
           contracts.arbitrumOne.aaveV3.wrappedTokenGatewayV3,
-          parseEther("1")
+          parseEther("0.5")
         )
       ).not.toRevert()
 
       await expect(
+        // Withdraw half of the 1 ETH deposited, as the other chains' suites
+        // do: aToken balances scale by the liquidity index and can land a wei
+        // under the amount supplied, so withdrawing the full figure reverts.
         kit.asMember.aaveV3.wrappedTokenGatewayV3.withdrawETH(
           contracts.arbitrumOne.aaveV3.poolV3,
-          parseEther("1"),
+          parseEther("0.5"),
           wallets.avatar
         )
       ).not.toRevert()

@@ -213,10 +213,21 @@ describe("spark", () => {
     })
 
     it("only allows withdrawing USDC from avatars' position", async () => {
+      // Same rounding-down trap as the spWETH withdrawal above: supplying
+      // exactly 1000 USDC can leave an spUSDC balance a wei short, so derive
+      // the amount from the position rather than hardcoding it. Half, so the
+      // position stays non-empty for the tests that follow.
+      const position =
+        (await new Contract(
+          contracts.mainnet.spark.spUsdc,
+          ["function balanceOf(address) view returns (uint256)"],
+          getProvider(Chain.eth)
+        ).balanceOf(wallets.avatar)) / 2n
+
       await expect(
         kit.asMember.spark.poolV3.withdraw(
           contracts.mainnet.usdc,
-          parseUnits("1000", 6),
+          position,
           wallets.avatar
         )
       ).not.toRevert()
