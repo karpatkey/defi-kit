@@ -8,8 +8,24 @@ import {
 import { contracts } from "../../../../../../eth-sdk/config"
 import { Status } from "../../../../../../test/types"
 import { eth as kit } from "../../../../../../test/kit"
-import { parseEther } from "ethers"
+import { Contract, parseEther } from "ethers"
+import { getProvider } from "../../../../../../test/provider"
 import { Chain } from ".../../../src"
+
+/**
+ * Aave has changed these cooldowns before (AIP 459 cut stkAAVE from 7 days to
+ * 2 and stkABPT to 0), and `redeem` only works inside the UNSTAKE_WINDOW that
+ * follows the cooldown. A hardcoded wait therefore does not just risk being
+ * too short - it eventually overshoots the window and reverts. Read it.
+ */
+const cooldownSeconds = async (contract: { target: unknown }) => {
+  const staking = new Contract(
+    contract.target as string,
+    ["function getCooldownSeconds() view returns (uint256)"],
+    getProvider(Chain.eth)
+  )
+  return Number(await staking.getCooldownSeconds())
+}
 
 describe("aaveV3", () => {
   describe("stake", () => {
@@ -50,8 +66,10 @@ describe("aaveV3", () => {
 
       await expect(kit.asMember.aaveV3.stkAave.cooldown()).not.toRevert()
 
-      // The 7 days cooldown period must pass in order to withdraw the AAVE.
-      await advanceTime(Chain.eth, 605000)
+      await advanceTime(
+        Chain.eth,
+        (await cooldownSeconds(kit.asAvatar.aaveV3.stkAave)) + 10
+      )
       await expect(
         kit.asMember.aaveV3.stkAave.redeem(wallets.avatar, 1)
       ).not.toRevert()
@@ -101,8 +119,10 @@ describe("aaveV3", () => {
 
       await expect(kit.asMember.aaveV3.stkAbptV2.cooldown()).not.toRevert()
 
-      // The 20 days cooldown period must pass in order to withdraw the ABPT V2.
-      await advanceTime(Chain.eth, 1730000)
+      await advanceTime(
+        Chain.eth,
+        (await cooldownSeconds(kit.asAvatar.aaveV3.stkAbptV2)) + 10
+      )
       await expect(
         kit.asMember.aaveV3.stkAbptV2.redeem(wallets.avatar, 1)
       ).not.toRevert()

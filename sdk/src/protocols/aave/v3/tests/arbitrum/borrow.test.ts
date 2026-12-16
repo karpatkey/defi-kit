@@ -175,7 +175,7 @@ describe("aaveV3", () => {
 
     it("only allows repaying USDC from avatar", async () => {
       await stealErc20(
-        Chain.eth,
+        Chain.arb1,
         contracts.arbitrumOne.usdc,
         parseUnits("100", 6),
         contracts.arbitrumOne.balancerV2.vault
