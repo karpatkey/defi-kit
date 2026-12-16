@@ -1,7 +1,16 @@
-import { revertAllToBase } from "./snapshot"
+import { revertAll, snapshotAll } from "./snapshot"
 import { Status } from "./types"
 
-global.afterAll(revertAllToBase)
+// Snapshot every fork before this test file runs and revert to it afterwards,
+// so each file starts from the state global-setup left behind. See snapshot.ts
+// for why a single shared snapshot id does not work.
+let fileSnapshotIds: Record<string, string> = {}
+global.beforeAll(async () => {
+  fileSnapshotIds = await snapshotAll()
+})
+global.afterAll(async () => {
+  await revertAll(fileSnapshotIds)
+})
 
 declare global {
   namespace jest {
