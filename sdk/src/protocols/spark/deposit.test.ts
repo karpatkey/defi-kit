@@ -213,21 +213,18 @@ describe("spark", () => {
     })
 
     it("only allows withdrawing USDC from avatars' position", async () => {
-      // Same rounding-down trap as the spWETH withdrawal above: supplying
-      // exactly 1000 USDC can leave an spUSDC balance a wei short, so derive
-      // the amount from the position rather than hardcoding it. Half, so the
-      // position stays non-empty for the tests that follow.
-      const position =
-        (await new Contract(
-          contracts.mainnet.spark.spUsdc,
-          ["function balanceOf(address) view returns (uint256)"],
-          getProvider(Chain.eth)
-        ).balanceOf(wallets.avatar)) / 2n
-
+      // Withdraw half of the 1000 supplied, not the full amount: Aave scales
+      // aToken balances by the liquidity index both ways, so the position can
+      // hold a wei less than was supplied and asking for all of it reverts.
+      // Half also leaves a non-zero position for the collateral test below.
+      //
+      // (Not derived from a balanceOf like the spWETH case above, because
+      // contracts.mainnet.spark.spUsdc is the ERC-4626 savings vault, not
+      // this pool's aToken - the pool's aToken is not in eth-sdk/config.)
       await expect(
         kit.asMember.spark.poolV3.withdraw(
           contracts.mainnet.usdc,
-          position,
+          parseUnits("500", 6),
           wallets.avatar
         )
       ).not.toRevert()
