@@ -31,145 +31,144 @@ export const applyPermissions = async (
 
   console.log(`Applying permissions with ${calls.length} calls`)
   const ownerSigner = await createSigner(chain, wallets.owner)
-  // let nonce = await ownerSigner.getNonce()
 
-  await Promise.all(
-    calls.map(async (call, i) => {
-      try {
-        return await ownerSigner.sendTransaction({
-          ...call,
-          // nonce: nonce++,
-        })
-      } catch (e: any) {
-        console.error(`Error applying permissions in call #${i}:`, call)
-        if (e.error?.error?.data) {
-          const iface = new Interface([
-            {
-              inputs: [],
-              name: "NotBFS",
-              type: "error",
-            },
-            {
-              inputs: [
-                {
-                  internalType: "uint256",
-                  name: "index",
-                  type: "uint256",
-                },
-              ],
-              name: "UnsuitableChildCount",
-              type: "error",
-            },
-            {
-              inputs: [
-                {
-                  internalType: "uint256",
-                  name: "index",
-                  type: "uint256",
-                },
-              ],
-              name: "UnsuitableChildTypeTree",
-              type: "error",
-            },
-            {
-              inputs: [
-                {
-                  internalType: "uint256",
-                  name: "index",
-                  type: "uint256",
-                },
-              ],
-              name: "UnsuitableCompValue",
-              type: "error",
-            },
-            {
-              inputs: [
-                {
-                  internalType: "uint256",
-                  name: "index",
-                  type: "uint256",
-                },
-              ],
-              name: "UnsuitableParameterType",
-              type: "error",
-            },
-            {
-              inputs: [
-                {
-                  internalType: "uint256",
-                  name: "index",
-                  type: "uint256",
-                },
-              ],
-              name: "UnsuitableParent",
-              type: "error",
-            },
-            {
-              inputs: [],
-              name: "UnsuitableRootNode",
-              type: "error",
-            },
-            {
-              inputs: [
-                {
-                  internalType: "uint256",
-                  name: "index",
-                  type: "uint256",
-                },
-              ],
-              name: "UnsupportedOperator",
-              type: "error",
-            },
-            {
-              inputs: [
-                {
-                  components: [
-                    {
-                      internalType: "uint8",
-                      name: "parent",
-                      type: "uint8",
-                    },
-                    {
-                      internalType: "enum ParameterType",
-                      name: "paramType",
-                      type: "ParameterType",
-                    },
-                    {
-                      internalType: "enum Operator",
-                      name: "operator",
-                      type: "Operator",
-                    },
-                    {
-                      internalType: "bytes",
-                      name: "compValue",
-                      type: "bytes",
-                    },
-                  ],
-                  internalType: "struct ConditionFlat[]",
-                  name: "conditions",
-                  type: "tuple[]",
-                },
-              ],
-              name: "enforce",
-              outputs: [],
-              stateMutability: "pure",
-              type: "function",
-            },
-          ])
-          const error = iface.getError(e.error.error.data.slice(0, 10))
-          if (error) {
-            console.error(
-              "Integrity check failed with:",
-              error.name,
-              iface.decodeErrorResult(error, e.error.error.data)
-            )
-            throw new Error(`Integrity check failed with: ${error.name}`)
-          }
+  // Sequentially, not Promise.all: every call is sent by the same signer, and
+  // concurrent sendTransaction calls each read the nonce before any of them
+  // has landed. They then collide, and anvil rejects the duplicates as
+  // REPLACEMENT_UNDERPRICED ("replacement transaction underpriced"), which
+  // surfaced as an intermittent failure in the compound/v3 setup.
+  for (const [i, call] of calls.entries()) {
+    try {
+      await ownerSigner.sendTransaction(call)
+    } catch (e: any) {
+      console.error(`Error applying permissions in call #${i}:`, call)
+      if (e.error?.error?.data) {
+        const iface = new Interface([
+          {
+            inputs: [],
+            name: "NotBFS",
+            type: "error",
+          },
+          {
+            inputs: [
+              {
+                internalType: "uint256",
+                name: "index",
+                type: "uint256",
+              },
+            ],
+            name: "UnsuitableChildCount",
+            type: "error",
+          },
+          {
+            inputs: [
+              {
+                internalType: "uint256",
+                name: "index",
+                type: "uint256",
+              },
+            ],
+            name: "UnsuitableChildTypeTree",
+            type: "error",
+          },
+          {
+            inputs: [
+              {
+                internalType: "uint256",
+                name: "index",
+                type: "uint256",
+              },
+            ],
+            name: "UnsuitableCompValue",
+            type: "error",
+          },
+          {
+            inputs: [
+              {
+                internalType: "uint256",
+                name: "index",
+                type: "uint256",
+              },
+            ],
+            name: "UnsuitableParameterType",
+            type: "error",
+          },
+          {
+            inputs: [
+              {
+                internalType: "uint256",
+                name: "index",
+                type: "uint256",
+              },
+            ],
+            name: "UnsuitableParent",
+            type: "error",
+          },
+          {
+            inputs: [],
+            name: "UnsuitableRootNode",
+            type: "error",
+          },
+          {
+            inputs: [
+              {
+                internalType: "uint256",
+                name: "index",
+                type: "uint256",
+              },
+            ],
+            name: "UnsupportedOperator",
+            type: "error",
+          },
+          {
+            inputs: [
+              {
+                components: [
+                  {
+                    internalType: "uint8",
+                    name: "parent",
+                    type: "uint8",
+                  },
+                  {
+                    internalType: "enum ParameterType",
+                    name: "paramType",
+                    type: "ParameterType",
+                  },
+                  {
+                    internalType: "enum Operator",
+                    name: "operator",
+                    type: "Operator",
+                  },
+                  {
+                    internalType: "bytes",
+                    name: "compValue",
+                    type: "bytes",
+                  },
+                ],
+                internalType: "struct ConditionFlat[]",
+                name: "conditions",
+                type: "tuple[]",
+              },
+            ],
+            name: "enforce",
+            outputs: [],
+            stateMutability: "pure",
+            type: "function",
+          },
+        ])
+        const error = iface.getError(e.error.error.data.slice(0, 10))
+        if (error) {
+          console.error(
+            "Integrity check failed with:",
+            error.name,
+            iface.decodeErrorResult(error, e.error.error.data)
+          )
+          throw new Error(`Integrity check failed with: ${error.name}`)
         }
-        throw e
       }
-    })
-  )
+      throw e
+    }
+  }
 
   console.log("Permissions applied")
 }
