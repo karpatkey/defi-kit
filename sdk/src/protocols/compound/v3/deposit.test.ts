@@ -33,10 +33,13 @@ describe("compoundV3", () => {
           parseUnits("10000", 6)
         )
       ).not.toRevert()
+      // Withdraw slightly less than supplied: Compound's interest-bearing
+      // balance rounds down, so withdrawing the exact supplied amount is one
+      // wei short and reverts on a cold fork.
       await expect(
         kit.asMember.compoundV3.cUsdcV3.withdraw(
           contracts.mainnet.usdc,
-          parseUnits("10000", 6)
+          parseUnits("9999", 6)
         )
       ).not.toRevert()
     })
