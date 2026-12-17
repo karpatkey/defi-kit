@@ -13,10 +13,16 @@ import { getProvider } from "../../../../../../test/provider"
 import { Chain } from ".../../../src"
 
 /**
- * Aave has changed these cooldowns before (AIP 459 cut stkAAVE from 7 days to
- * 2 and stkABPT to 0), and `redeem` only works inside the UNSTAKE_WINDOW that
- * follows the cooldown. A hardcoded wait therefore does not just risk being
- * too short - it eventually overshoots the window and reverts. Read it.
+ * Aave changes these cooldowns, and `redeem` only works inside the
+ * UNSTAKE_WINDOW that follows the cooldown. A hardcoded wait therefore does
+ * not just risk being too short - it eventually overshoots the window and
+ * reverts, which is how this test broke: it waited 605000s (~7 days) against
+ * a window that closes at 345600s. Read the value instead.
+ *
+ * Measured on mainnet 2026-12-17:
+ *   stkAAVE    getCooldownSeconds() = 172800  UNSTAKE_WINDOW = 172800
+ *   stkABPTv2  getCooldownSeconds() = 0       UNSTAKE_WINDOW = 172800
+ *   stkGHO     getCooldownSeconds() = 0       UNSTAKE_WINDOW = 172800
  */
 const cooldownSeconds = async (contract: { target: unknown }) => {
   const staking = new Contract(
