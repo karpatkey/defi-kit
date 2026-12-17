@@ -8,8 +8,30 @@ import {
 import { contracts } from "../../../../../../eth-sdk/config"
 import { Status } from "../../../../../../test/types"
 import { eth as kit } from "../../../../../../test/kit"
-import { parseEther } from "ethers"
+import { Contract, parseEther } from "ethers"
+import { getProvider } from "../../../../../../test/provider"
 import { Chain } from ".../../../src"
+
+/**
+ * Aave changes these cooldowns, and `redeem` only works inside the
+ * UNSTAKE_WINDOW that follows the cooldown. A hardcoded wait therefore does
+ * not just risk being too short - it eventually overshoots the window and
+ * reverts, which is how this test broke: it waited 605000s (~7 days) against
+ * a window that closes at 345600s. Read the value instead.
+ *
+ * Measured on mainnet 2026-12-17:
+ *   stkAAVE    getCooldownSeconds() = 172800  UNSTAKE_WINDOW = 172800
+ *   stkABPTv2  getCooldownSeconds() = 0       UNSTAKE_WINDOW = 172800
+ *   stkGHO     getCooldownSeconds() = 0       UNSTAKE_WINDOW = 172800
+ */
+const cooldownSeconds = async (contract: { target: unknown }) => {
+  const staking = new Contract(
+    contract.target as string,
+    ["function getCooldownSeconds() view returns (uint256)"],
+    getProvider(Chain.eth)
+  )
+  return Number(await staking.getCooldownSeconds())
+}
 
 describe("aaveV3", () => {
   describe("stake", () => {
@@ -50,8 +72,10 @@ describe("aaveV3", () => {
 
       await expect(kit.asMember.aaveV3.stkAave.cooldown()).not.toRevert()
 
-      // The 7 days cooldown period must pass in order to withdraw the AAVE.
-      await advanceTime(Chain.eth, 605000)
+      await advanceTime(
+        Chain.eth,
+        (await cooldownSeconds(kit.asAvatar.aaveV3.stkAave)) + 10
+      )
       await expect(
         kit.asMember.aaveV3.stkAave.redeem(wallets.avatar, 1)
       ).not.toRevert()
@@ -101,8 +125,10 @@ describe("aaveV3", () => {
 
       await expect(kit.asMember.aaveV3.stkAbptV2.cooldown()).not.toRevert()
 
-      // The 20 days cooldown period must pass in order to withdraw the ABPT V2.
-      await advanceTime(Chain.eth, 1730000)
+      await advanceTime(
+        Chain.eth,
+        (await cooldownSeconds(kit.asAvatar.aaveV3.stkAbptV2)) + 10
+      )
       await expect(
         kit.asMember.aaveV3.stkAbptV2.redeem(wallets.avatar, 1)
       ).not.toRevert()

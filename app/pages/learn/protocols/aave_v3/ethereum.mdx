@@ -385,14 +385,14 @@ Claim `AAVE` rewards accrued from staking `AAVE`.
 
 #### `stkAAVE · cooldown`
 
-Initiates a 20 days cooldown period. Ince this is over, the 2 days unstaking window opens.
+Initiates the cooldown period currently configured on the contract (`getCooldownSeconds()`, 2 days as of Dec 2026). Once this is over, the 2 days unstaking window opens.
 
 - **Contract:** `stkAAVE`
 - **Function:** `cooldown()`
 
 #### `stkAAVE · unstake`
 
-Unstake `AAVE` can only be called during the 2 days unstaking window after the 20 days cooldown period.
+Unstake `AAVE` can only be called during the 2 days unstaking window that follows the cooldown period. Redeeming after the window closes reverts, so the wait must track `getCooldownSeconds()` rather than a fixed duration.
 
 - **Contract:** `stkAAVE`
 - **Function:** `redeem(address,uint256)`
@@ -444,14 +444,14 @@ Claim `ABPTV2` rewards accrued from staking `ABPTV2`.
 
 #### `stkABPTv2 · cooldown`
 
-Initiates a 20 days cooldown period. Once this is over, the 2 days unstaking window opens.
+`stkABPTV2` has no cooldown period configured (`getCooldownSeconds()` returns 0 as of Dec 2026), so the 2 days unstaking window opens immediately.
 
 - **Contract:** `stkABPTv2`
 - **Function:** `cooldown()`
 
 #### `stkABPTv2 · unstake`
 
-Unstake `ABPTV2` can only be called during the 2 days unstaking window after the 20 days cooldown period.
+Unstake `ABPTV2` can only be called during the 2 days unstaking window that follows the cooldown period. Redeeming after the window closes reverts, so the wait must track `getCooldownSeconds()` rather than a fixed duration.
 
 - **Contract:** `stkABPTv2`
 - **Function:** `redeem(address,uint256)`
@@ -503,14 +503,14 @@ Claim `AAVE` rewards accrued from staking `GHO`.
 
 #### `stkGHO · cooldown`
 
-Initiates a 20 days cooldown period. Once this is over, the 2 days unstaking window opens.
+`stkGHO` has no cooldown period configured (`getCooldownSeconds()` returns 0 as of Dec 2026), so the 2 days unstaking window opens immediately.
 
 - **Contract:** `stkGHO`
 - **Function:** `cooldown()`
 
 #### `stkGHO · unstake`
 
-Unstake `GHO` can only be called during the 2 days unstaking window after the 20 days cooldown period.
+Unstake `GHO` can only be called during the 2 days unstaking window that follows the cooldown period. Redeeming after the window closes reverts, so the wait must track `getCooldownSeconds()` rather than a fixed duration.
 
 - **Contract:** `stkGHO`
 - **Function:** `redeem(address,uint256)`

@@ -74,7 +74,7 @@
     "anvil": "concurrently \"yarn anvil:eth\" \"yarn anvil:arb1\" \"yarn anvil:gno\" \"yarn anvil:oeth\" \"yarn anvil:base\"",
     "jest": "node --no-warnings --experimental-vm-modules node_modules/jest/bin/jest.js",
     "test:watch-only": "yarn jest --runInBand --watch",
-    "test": "env-cmd --silent concurrently --raw --kill-others --passthrough-arguments --success first \"yarn anvil\" \"yarn jest --runInBand -t {@}\" --",
+    "test": "env-cmd --silent concurrently --raw --kill-others --passthrough-arguments --success first \"yarn anvil\" \"yarn jest --runInBand {@}\" --",
     "test:watch": "env-cmd --silent concurrently --raw --kill-others --handle-input --passthrough-arguments \"yarn anvil\" \"yarn jest --runInBand --watch {@}\" --",
     "check:types": "tsc --noEmit"
   },

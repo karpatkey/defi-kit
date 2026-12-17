@@ -41,14 +41,17 @@ describe("aaveV3", () => {
       await expect(
         kit.asMember.aaveV3.aArbWeth.approve(
           contracts.arbitrumOne.aaveV3.wrappedTokenGatewayV3,
-          parseEther("1")
+          parseEther("0.5")
         )
       ).not.toRevert()
 
       await expect(
+        // Withdraw half of the 1 ETH deposited, as the other chains' suites
+        // do: aToken balances scale by the liquidity index and can land a wei
+        // under the amount supplied, so withdrawing the full figure reverts.
         kit.asMember.aaveV3.wrappedTokenGatewayV3.withdrawETH(
           contracts.arbitrumOne.aaveV3.poolV3,
-          parseEther("1"),
+          parseEther("0.5"),
           wallets.avatar
         )
       ).not.toRevert()
@@ -102,8 +105,20 @@ describe("aaveV3", () => {
         await kit.asAvatar.aaveV3.protocolDataProviderV3.getReserveConfigurationData(
           contracts.arbitrumOne.weth
         )
-      const collateralizable: boolean = reserveConfig[5]
-      console.log("is collateralizable: ", collateralizable)
+      // usageAsCollateralEnabled is not sufficient: Aave zeroed the base LTV
+      // of every major stablecoin, and setUserUseReserveAsCollateral reverts
+      // UserHasAssetWithZeroLtv (0x21e5c4ae) for a reserve whose LTV is 0
+      // even while the flag stays true.
+      //
+      // The else branch asserts toBeAllowed(), not toRevert(): the point of
+      // this test is that the *permission* permits the call. A bare
+      // toRevert() passes on any CALL_EXCEPTION, so it would also pass if the
+      // Roles mod blocked the call with ConditionViolation - i.e. it would go
+      // green on exactly the regression this suite exists to catch.
+      // toBeAllowed() accepts the protocol-level revert and fails only on
+      // ConditionViolation.
+      const ltv: bigint = BigInt(reserveConfig[1])
+      const collateralizable: boolean = reserveConfig[5] && ltv > 0n
       if (collateralizable) {
         await expect(
           kit.asMember.aaveV3.poolV3[
@@ -115,7 +130,7 @@ describe("aaveV3", () => {
           kit.asMember.aaveV3.poolV3[
             "setUserUseReserveAsCollateral(address,bool)"
           ](contracts.arbitrumOne.weth, true)
-        ).toRevert()
+        ).toBeAllowed()
       }
     })
 

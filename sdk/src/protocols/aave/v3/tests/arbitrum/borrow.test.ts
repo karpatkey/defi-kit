@@ -43,6 +43,22 @@ describe("aaveV3", () => {
       ).not.toRevert()
     })
 
+    // Collateralise with ETH, not the USDC supplied above: Aave set the base
+    // LTV of every major stablecoin to 0, so a USDC-only position has no
+    // borrowing power at all and every borrow below would revert
+    // LtvValidationFailed. 5 ETH at ~80% LTV comfortably covers the 1 ETH and
+    // 100 USDC borrowed by the tests that follow.
+    it("deposit ETH as collateral", async () => {
+      await expect(
+        kit.asMember.aaveV3.wrappedTokenGatewayV3.depositETH(
+          contracts.arbitrumOne.aaveV3.poolV3,
+          wallets.avatar,
+          0,
+          { value: parseEther("5") }
+        )
+      ).not.toRevert()
+    })
+
     it("borrow ETH and repay", async () => {
       await expect(
         kit.asMember.aaveV3.variableDebtWeth.approveDelegation(
@@ -175,7 +191,7 @@ describe("aaveV3", () => {
 
     it("only allows repaying USDC from avatar", async () => {
       await stealErc20(
-        Chain.eth,
+        Chain.arb1,
         contracts.arbitrumOne.usdc,
         parseUnits("100", 6),
         contracts.arbitrumOne.balancerV2.vault

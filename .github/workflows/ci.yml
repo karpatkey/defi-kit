@@ -46,9 +46,18 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        # Each label is a jest testPathPattern (a path regex), NOT a test-name
+        # pattern. Before 2026-12, `yarn test` passed the label to `jest -t`,
+        # which matches test NAMES: labels containing a slash matched nothing,
+        # so the aave/v3 and compound/v3 shards ran zero tests and reported
+        # success. Keep every label matching a real directory under sdk/src.
+        #
+        # Deliberately not covered (deprecated, no longer exercised):
+        #   aave/v2, compound/v2, stakeWise/v2
+        # Not listed because it has NO test files yet: stakeWise/v3
         label:
           [
-            general,
+            annotations,
             aave/v3,
             ankr,
             balancer,
@@ -62,7 +71,6 @@ jobs:
             sky,
             spark,
             stader,
-            stakeWise/v3,
             uniswap,
           ]
     steps:
