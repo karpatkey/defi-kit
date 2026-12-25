@@ -58,6 +58,7 @@ jobs:
             cowSwap,
             fluid,
             lido,
+            morpho,
             rocketPool,
             sky,
             spark,

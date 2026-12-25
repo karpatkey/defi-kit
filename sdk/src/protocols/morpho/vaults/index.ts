@@ -6,16 +6,31 @@ import { EthVault, Arb1Vault, BaseVault, Vault } from "./types"
 import { deposit } from "./actions"
 
 export const findVault = (vaults: readonly Vault[], target: string): Vault => {
-  const vault = vaults.find(
+  const key = target.toLowerCase()
+
+  // The address is the source of truth: it always identifies a single vault.
+  const byAddress = vaults.find((vault) => vault.id.toLowerCase() === key)
+  if (byAddress) return byAddress
+
+  // Names and symbols are not unique (anyone can deploy a vault under any
+  // name), so only accept them if they identify exactly one vault.
+  const matches = vaults.filter(
     (vault) =>
-      vault.id.toLowerCase() === target.toLowerCase() ||
-      vault.name.toLowerCase() === target.toLowerCase() ||
-      vault.symbol.toLowerCase() === target.toLowerCase()
+      vault.name.toLowerCase() === key || vault.symbol.toLowerCase() === key
   )
-  if (!vault) {
+  if (matches.length === 0) {
     throw new NotFoundError(`Vault not found: ${target}`)
   }
-  return vault
+  if (matches.length > 1) {
+    throw new Error(
+      `Ambiguous vault target "${target}" matches ${
+        matches.length
+      } vaults, use the vault address instead: ${matches
+        .map((vault) => `${vault.id} (${vault.version})`)
+        .join(", ")}`
+    )
+  }
+  return matches[0]
 }
 
 export const eth = {
