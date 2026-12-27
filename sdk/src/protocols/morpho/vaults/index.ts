@@ -5,18 +5,29 @@ import baseVaults from "./_baseInfo"
 import { EthVault, Arb1Vault, BaseVault, Vault } from "./types"
 import { deposit } from "./actions"
 
+const ADDRESS_SHAPE = /^0x[0-9a-f]{40}$/
+
+// Some names differ only by a leading, trailing or doubled space.
+const normalize = (value: string) =>
+  value.trim().replace(/\s+/g, " ").toLowerCase()
+
 export const findVault = (vaults: readonly Vault[], target: string): Vault => {
-  const key = target.toLowerCase()
+  const key = normalize(target)
 
   // The address is the source of truth: it always identifies a single vault.
   const byAddress = vaults.find((vault) => vault.id.toLowerCase() === key)
   if (byAddress) return byAddress
 
+  // Some vaults are named after an address, so an unknown address must not be
+  // looked up as a name.
+  if (ADDRESS_SHAPE.test(key)) {
+    throw new NotFoundError(`Vault not found: ${target}`)
+  }
+
   // Names and symbols are not unique (anyone can deploy a vault under any
   // name), so only accept them if they identify exactly one vault.
   const matches = vaults.filter(
-    (vault) =>
-      vault.name.toLowerCase() === key || vault.symbol.toLowerCase() === key
+    (vault) => normalize(vault.name) === key || normalize(vault.symbol) === key
   )
   if (matches.length === 0) {
     throw new NotFoundError(`Vault not found: ${target}`)

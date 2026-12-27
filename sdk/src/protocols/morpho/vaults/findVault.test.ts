@@ -1,5 +1,6 @@
 import { findVault, base } from "."
 import baseVaults from "./_baseInfo"
+import ethVaults from "./_ethInfo"
 import { NotFoundError } from "../../../errors"
 
 // number of distinct vaults a name or symbol refers to
@@ -60,6 +61,27 @@ describe("morpho", () => {
 
     it("throws NotFoundError for unknown targets", () => {
       expect(() => findVault(baseVaults, "not a vault")).toThrow(NotFoundError)
+    })
+
+    it("does not resolve an unknown address to a vault named after it", () => {
+      const target: string = "0x5003121c11daf46d7ce8c1ebc1c51cbc3a8002a9"
+      expect(ethVaults.some((vault) => vault.name === target)).toBe(true)
+      expect(ethVaults.some((vault) => vault.id.toLowerCase() === target)).toBe(
+        false
+      )
+      expect(() => findVault(ethVaults, target)).toThrow(NotFoundError)
+    })
+
+    it("rejects names that differ only by whitespace", () => {
+      const ids = [
+        "0xe108fbc04852B5df72f9E44d7C29F47e7A993aDd", // " kpk USDC Prime"
+        "0x4Ef53d2cAa51C447fdFEEedee8F07FD1962C9ee6", // "KPK USDC Prime"
+      ]
+      for (const target of [" kpk USDC Prime", "KPK USDC Prime"]) {
+        for (const id of ids) {
+          expect(() => findVault(ethVaults, target)).toThrow(id)
+        }
+      }
     })
 
     it("surfaces the ambiguity through the deposit action", async () => {
