@@ -10,6 +10,10 @@ import { Callout } from "nextra/components"
 | :-------- | :-------------------- | :------------------------------------------------------------- |
 | `targets` | _string[] (required)_ | `Vault` IDs \| `Vault` names \| `Vault` symbols                |
 
+<Callout type="warning">
+  Vault names and symbols are not unique: anyone can deploy a vault under an existing name. The vault ID (its address) always identifies a single vault. A name or symbol that matches more than one vault is rejected with an error listing the matching addresses.
+</Callout>
+
 <Callout type="info">
   `VAULT` below refers to the specific vault corresponding to each vault ID, name, or symbol provided in `targets`.
 </Callout>
